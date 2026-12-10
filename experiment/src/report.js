@@ -84,6 +84,12 @@ export function formatWeeklyPulse(report) {
   const sec = secondaryBenchmark();
   const head = [];
   head.push(`📊 Week ${weekNumber(report)} pulse — ${report.date}`);
+  // A dead analyst is invisible otherwise: the scoreboard below keeps arriving
+  // exactly as normal, so the warning rides along with it until it clears.
+  const st = report.analystStatus;
+  if (st?.state === 'offline') {
+    head.push(`⚠️ Analyst offline since ${esc(st.offline_since)} — no new ideas are being screened.`);
+  }
   head.push(`Portfolio: ${fmtDkk(report.totalValueDkk)}  (${fmtPct(report.sinceReturn)} since start)`);
   head.push(`This week: ${report.weekReturn == null ? '— (first pulse)' : fmtPct(report.weekReturn)}`);
   for (const b of [prim, sec]) {

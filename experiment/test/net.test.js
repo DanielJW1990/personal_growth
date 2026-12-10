@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isTransientNetworkError, withRetry } from '../src/net.js';
+import { isTransientNetworkError, withRetry, classifyAccountError } from '../src/net.js';
 
 test('classifies a fetch timeout as transient', () => {
   const err = new Error('The operation was aborted due to timeout');
@@ -85,4 +85,26 @@ test('API overload / rate limit (status 429, 5xx, 529) is transient', () => {
 test('a bad request (400/401) is NOT transient — a real defect must alert', () => {
   assert.equal(isTransientNetworkError(Object.assign(new Error('invalid request'), { status: 400 })), false);
   assert.equal(isTransientNetworkError(Object.assign(new Error('bad api key'), { status: 401 })), false);
+});
+
+test('classifyAccountError spots the credit-balance failure that killed 20 runs', () => {
+  const err = Object.assign(
+    new Error('Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'),
+    { status: 400 },
+  );
+  assert.equal(classifyAccountError(err).kind, 'billing');
+  // ...and it must NOT be mistaken for something a retry would fix.
+  assert.equal(isTransientNetworkError(err), false);
+});
+
+test('classifyAccountError separates auth and permission from billing', () => {
+  assert.equal(classifyAccountError(Object.assign(new Error('invalid x-api-key'), { status: 401 })).kind, 'auth');
+  assert.equal(classifyAccountError(Object.assign(new Error('permission_error'), { status: 403 })).kind, 'permission');
+  assert.equal(classifyAccountError(Object.assign(new Error('payment required'), { status: 402 })).kind, 'billing');
+});
+
+test('classifyAccountError ignores blips and real defects', () => {
+  assert.equal(classifyAccountError(Object.assign(new Error('Overloaded'), { status: 529 })), null);
+  assert.equal(classifyAccountError(new Error('Analyst returned non-JSON output: ...')), null);
+  assert.equal(classifyAccountError(null), null);
 });

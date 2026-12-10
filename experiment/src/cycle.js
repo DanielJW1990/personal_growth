@@ -4,12 +4,63 @@
 // and fills are handled later by handle-updates.js.
 
 import { config } from './config.js';
-import { saveLedger } from './ledger.js';
+import { loadLedger, saveLedger } from './ledger.js';
 import { gatherState } from './state.js';
 import { runAnalyst } from './analyst.js';
 import { validateProposals } from './guardrails.js';
 import { sendMessage, sendProposal, formatProposal } from './telegram.js';
-import { isTransientNetworkError } from './net.js';
+import { isTransientNetworkError, classifyAccountError } from './net.js';
+
+const OUTAGE_TEXT = {
+  billing:
+    'The Anthropic API has no credit left, so the screen cannot run. Top up at ' +
+    'console.anthropic.com → Plans & Billing and it resumes by itself.',
+  auth: 'The Anthropic API key is being rejected. Replace ANTHROPIC_API_KEY in the repo secrets.',
+  permission:
+    'The Anthropic API refused this key for the analyst model. Check the key’s permissions.',
+};
+
+/**
+ * Record an account-level outage and say so in Telegram — but only when the
+ * state changes. The scoreboard keeps running during an outage, so without
+ * this the only symptom is a failure email, and the analyst can sit dead for
+ * weeks while the weekly pulse arrives as usual. Exits 0 once reported: a
+ * daily email for a condition only the user can fix is noise, and the weekly
+ * pulse carries the warning until it clears.
+ */
+export async function recordAnalystOutage(outage, { today } = {}) {
+  const led = await loadLedger();
+  const date = today ?? new Date().toISOString().slice(0, 10);
+  const prior = led.analyst_status;
+  const isNew = !prior?.offline_since || prior.kind !== outage.kind;
+
+  led.analyst_status = {
+    state: 'offline',
+    kind: outage.kind,
+    offline_since: isNew ? date : prior.offline_since,
+    last_checked: date,
+    detail: outage.message,
+  };
+  await saveLedger(led);
+
+  if (isNew) {
+    await sendMessage(
+      `⚠️ <b>The analyst is offline</b>\n\n${OUTAGE_TEXT[outage.kind]}\n\n` +
+        'Your holdings, the scoreboard and the weekly pulse are unaffected — ' +
+        'only new buy/sell ideas are paused. Nothing needs to be sold or moved.',
+    );
+  }
+  return { offline: true, kind: outage.kind, notified: isNew, since: led.analyst_status.offline_since };
+}
+
+/** Clear the outage flag after a good run, and say so if it had been offline. */
+async function clearAnalystOutage(led, { today } = {}) {
+  if (!led.analyst_status || led.analyst_status.state !== 'offline') return false;
+  const since = led.analyst_status.offline_since;
+  led.analyst_status = { state: 'ok', last_checked: today ?? new Date().toISOString().slice(0, 10) };
+  await sendMessage(`✅ The analyst is back online (was offline since ${since}). Screening resumes.`);
+  return true;
+}
 
 function shortId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -36,6 +87,7 @@ export async function runCycle() {
   }
 
   const analyst = await runAnalyst({ portfolio, report });
+  await clearAnalystOutage(led);
   const { accepted, rejected } = validateProposals(analyst.proposals, portfolio, {
     allowSpeculative: config.allowSpeculative,
     allowExotic: config.allowExotic,
@@ -94,6 +146,17 @@ if (import.meta.url === `file://${process.argv[1]}`) {
           `cycle: transient failure (${err.message}) — skipping today's screen; the next run continues.`,
         );
         return;
+      }
+      // Only the account holder can fix this one, so report it where they will
+      // see it and stop mailing a failure every weekday until they do.
+      const outage = classifyAccountError(err);
+      if (outage) {
+        return recordAnalystOutage(outage)
+          .then((r) => console.warn(`cycle: analyst offline (${outage.kind}) since ${r.since} — ${outage.message}`))
+          .catch((e) => {
+            console.error('cycle: could not report the outage:', e);
+            process.exit(1);
+          });
       }
       console.error(err);
       process.exit(1);

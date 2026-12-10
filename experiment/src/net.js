@@ -7,6 +7,31 @@
 // real error the operator must see.
 
 /** True for failures caused by the network rather than by our request. */
+/**
+ * An account-level fault that stops the analyst until a human fixes a setting:
+ * no credit, a bad or revoked key, a permission problem. Distinct from a
+ * transient blip (retrying never helps) and from a code defect (there is
+ * nothing to fix in the repo). These run silently for weeks if the only signal
+ * is a failure email, so the caller reports them where the user actually looks.
+ *
+ * @returns {null | {kind: 'billing'|'auth'|'permission', message: string}}
+ */
+export function classifyAccountError(err) {
+  if (!err) return null;
+  const message = String(err.message ?? err.error?.error?.message ?? '');
+  const status = err.status;
+  if (/credit balance is too low|billing|insufficient[_ ]quota|payment required/i.test(message) || status === 402) {
+    return { kind: 'billing', message };
+  }
+  if (status === 401 || /invalid x-api-key|authentication_error|invalid api key/i.test(message)) {
+    return { kind: 'auth', message };
+  }
+  if (status === 403 || /permission_error|not allowed to access/i.test(message)) {
+    return { kind: 'permission', message };
+  }
+  return null;
+}
+
 export function isTransientNetworkError(err) {
   if (!err) return false;
   if (err.transient) return true; // explicitly tagged by a caller (e.g. HTTP 5xx)

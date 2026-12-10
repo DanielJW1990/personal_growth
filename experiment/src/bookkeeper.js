@@ -310,6 +310,7 @@ export function buildReport({ led, prices, benchLevels, now }) {
   return {
     date: today,
     inceptionDate: inception.date ?? null,
+    analystStatus: led.analyst_status ?? null,
     depositDkk: pf.depositDkk,
     contributedDkk: pf.contributedDkk,
     totalValueDkk: pf.totalValueDkk,
