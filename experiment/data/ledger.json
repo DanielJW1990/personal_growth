@@ -785,7 +785,7 @@
     "state": "offline",
     "kind": "billing",
     "offline_since": "2026-12-10",
-    "last_checked": "2026-12-11",
-    "detail": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011ChtxRoLdHLsChvoqVukJn\"}"
+    "last_checked": "2026-12-12",
+    "detail": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chvt76fvtCYgm5ojou32b\"}"
   }
 }
