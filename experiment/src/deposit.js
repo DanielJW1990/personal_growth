@@ -16,6 +16,16 @@ import { isTransientNetworkError } from './net.js';
 
 const fmt = (n) => `${n < 0 ? '−' : ''}${Math.abs(n).toLocaleString('da-DK', { maximumFractionDigits: 0 })} DKK`;
 
+/**
+ * The tickers that must be priced before a cash flow can be booked.
+ * Exported so the shape of computePortfolio's result is pinned by a test:
+ * this read the wrong field once and the script died on its first real run.
+ */
+export function tickersToPrice(led) {
+  const { positions } = computePortfolio(led, {});
+  return positions.map((p) => keyOf(p));
+}
+
 export async function bookDeposit({ amountDkk, note, date } = {}) {
   const amount = Number(amountDkk);
   if (!Number.isFinite(amount) || amount === 0) {
@@ -25,9 +35,7 @@ export async function bookDeposit({ amountDkk, note, date } = {}) {
   const led = await loadLedger();
 
   // Value the book at today's prices, before the money is recorded.
-  const { open } = computePortfolio(led, {});
-  const tickers = open.map((p) => keyOf(p));
-  const prices = await getPricesDkk(tickers);
+  const prices = await getPricesDkk(tickersToPrice(led));
   const before = computePortfolio(led, prices);
 
   // A deposit priced against an incomplete book would bake a bad cut point into
