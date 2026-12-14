@@ -53,11 +53,29 @@ export async function recordAnalystOutage(outage, { today } = {}) {
   return { offline: true, kind: outage.kind, notified: isNew, since: led.analyst_status.offline_since };
 }
 
-/** Clear the outage flag after a good run, and say so if it had been offline. */
-async function clearAnalystOutage(led, { today } = {}) {
-  if (!led.analyst_status || led.analyst_status.state !== 'offline') return false;
+/**
+ * Pure state change: flip an offline analyst back to ok. Returns the date it
+ * went offline, or null when there was nothing to clear. Kept separate from the
+ * message and the save so the recovery path can be tested without the network.
+ */
+export function markAnalystOnline(led, today) {
+  if (led.analyst_status?.state !== 'offline') return null;
   const since = led.analyst_status.offline_since;
   led.analyst_status = { state: 'ok', last_checked: today ?? new Date().toISOString().slice(0, 10) };
+  return since;
+}
+
+/**
+ * Clear the outage flag after a good run, persist it, and say so. The save
+ * happens here, not at the end of the cycle: the usual outcome of a screen is
+ * "nothing to propose", which returns early and would otherwise drop the change.
+ * Saving before the message means a failed send cannot leave the flag set and
+ * repeat the announcement every day.
+ */
+async function clearAnalystOutage(led, { today } = {}) {
+  const since = markAnalystOnline(led, today);
+  if (since == null) return false;
+  await saveLedger(led);
   await sendMessage(`✅ The analyst is back online (was offline since ${since}). Screening resumes.`);
   return true;
 }
