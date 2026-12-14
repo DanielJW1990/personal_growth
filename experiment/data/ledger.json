@@ -124,6 +124,66 @@
       "fee_dkk": 0,
       "est_or_confirmed": "confirmed",
       "note": "proposal referenced NOVN.SW; executed as the US ADR (NVS) on Pluto at $153.67"
+    },
+    {
+      "date": "2026-12-14",
+      "action": "dividend",
+      "instrument": "Alphabet",
+      "ticker": "GOOGL",
+      "shares": 0,
+      "price_dkk": 0,
+      "fee_dkk": 0,
+      "est_or_confirmed": "confirmed",
+      "amount_dkk": 1.39,
+      "note": "Pluto dividend $0.20"
+    },
+    {
+      "date": "2026-12-10",
+      "action": "dividend",
+      "instrument": "Microsoft",
+      "ticker": "MSFT",
+      "shares": 0,
+      "price_dkk": 0,
+      "fee_dkk": 0,
+      "est_or_confirmed": "confirmed",
+      "amount_dkk": 5.78,
+      "note": "Pluto dividend $0.84"
+    },
+    {
+      "date": "2026-11-05",
+      "action": "dividend",
+      "instrument": "ASML Holding",
+      "ticker": "ASML.AS",
+      "shares": 0,
+      "price_dkk": 0,
+      "fee_dkk": 0,
+      "est_or_confirmed": "confirmed",
+      "amount_dkk": 2.39,
+      "note": "Pluto dividend 0.32 EUR"
+    },
+    {
+      "date": "2026-10-15",
+      "action": "dividend",
+      "instrument": "Thermo Fisher Scientific",
+      "ticker": "TMO",
+      "shares": 0,
+      "price_dkk": 0,
+      "fee_dkk": 0,
+      "est_or_confirmed": "confirmed",
+      "amount_dkk": 1.94,
+      "note": "Pluto dividend $0.29"
+    },
+    {
+      "date": "2026-09-30",
+      "action": "dividend",
+      "instrument": "PepsiCo",
+      "ticker": "PEP",
+      "shares": 0,
+      "price_dkk": 0,
+      "fee_dkk": 0,
+      "est_or_confirmed": "confirmed",
+      "amount_dkk": 21.37,
+      "note": "Pluto dividend $3.24"
     }
   ],
   "snapshots": [
