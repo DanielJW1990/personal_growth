@@ -24,7 +24,7 @@ export const config = {
   telegramChatId: env('TELEGRAM_CHAT_ID'),
 
   // The analyst model. Judgment only — never used to compute numbers.
-  analystModel: env('ANALYST_MODEL') ?? 'claude-opus-4-8',
+  analystModel: env('ANALYST_MODEL') ?? 'claude-sonnet-5-5',
 
   // Section 8 — the two things only the human sets.
   taxWrapper: (env('TAX_WRAPPER') ?? 'depot').toLowerCase(), // 'depot' | 'ask'
