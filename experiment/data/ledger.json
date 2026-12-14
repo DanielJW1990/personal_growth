@@ -459,6 +459,15 @@
         "sp500": 713.62
       },
       "kind": "pulse"
+    },
+    {
+      "date": "2026-12-14",
+      "total_value_dkk": 22237.148553614894,
+      "benchmark_levels": {
+        "msci_world": 126.68,
+        "sp500": 713.62
+      },
+      "kind": "pulse"
     }
   ],
   "telegram_state": {
